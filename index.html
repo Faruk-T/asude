@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#050505" />
+  <title>Asude için</title>
+  <meta name="description" content="Sadece sana özel küçük bir not ve hiç solmayacak bir çiçek." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500;1,600&family=Lora:ital,wght@0,400;0,500;1,400&family=Plus+Jakarta+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- SVG Filters for tactile paper grain & wax texture -->
+  <svg class="svg-defs" aria-hidden="true" width="0" height="0">
+    <defs>
+      <filter id="paper-grain" x="0%" y="0%" width="100%" height="100%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" stitchTiles="stitch" result="noise" />
+        <feColorMatrix type="saturate" values="0" in="noise" result="grayNoise" />
+        <feComponentTransfer in="grayNoise" result="softNoise">
+          <feFuncA type="linear" slope="0.065" />
+        </feComponentTransfer>
+        <feBlend mode="multiply" in="SourceGraphic" in2="softNoise" />
+      </filter>
+
+      <radialGradient id="wax-base" cx="38%" cy="32%" r="68%">
+        <stop offset="0%" stop-color="#c92a46" />
+        <stop offset="42%" stop-color="#96162c" />
+        <stop offset="78%" stop-color="#690b1c" />
+        <stop offset="100%" stop-color="#480612" />
+      </radialGradient>
+
+      <radialGradient id="wax-inner" cx="62%" cy="65%" r="62%">
+        <stop offset="0%" stop-color="#b41e39" />
+        <stop offset="60%" stop-color="#7c0f22" />
+        <stop offset="100%" stop-color="#520815" />
+      </radialGradient>
+
+      <linearGradient id="wax-sheen" x1="18%" y1="12%" x2="82%" y2="88%">
+        <stop offset="0%" stop-color="rgba(255, 224, 230, 0.55)" />
+        <stop offset="35%" stop-color="rgba(255, 224, 230, 0.08)" />
+        <stop offset="70%" stop-color="rgba(30, 0, 6, 0)" />
+        <stop offset="100%" stop-color="rgba(255, 165, 185, 0.16)" />
+      </linearGradient>
+
+      <filter id="seal-shadow" x="-30%" y="-30%" width="160%" height="160%">
+        <feDropShadow dx="0" dy="6" stdDeviation="5" flood-color="#1b0709" flood-opacity="0.52" />
+        <feDropShadow dx="0" dy="2" stdDeviation="1.5" flood-color="#2c050c" flood-opacity="0.45" />
+      </filter>
+
+      <filter id="heart-emboss" x="-20%" y="-20%" width="140%" height="140%">
+        <feDropShadow dx="-0.7" dy="-0.9" stdDeviation="0.5" flood-color="#ff9ab0" flood-opacity="0.52" />
+        <feDropShadow dx="0.9" dy="1.2" stdDeviation="0.7" flood-color="#2d020a" flood-opacity="0.75" />
+      </filter>
+    </defs>
+  </svg>
+
+  <!-- Ambient background glow & drifting particles -->
+  <div class="ambient-bg" aria-hidden="true"></div>
+  <canvas id="bg-particles" aria-hidden="true"></canvas>
+
+  <!-- Optional custom song: drop any music.mp3 in this folder to replace the built-in romantic piano -->
+  <audio id="bg-music" src="music.mp3" loop preload="auto"></audio>
+
+  <!-- Floating Music Control -->
+  <button id="music-toggle" class="music-btn hidden" type="button" aria-label="Müziği aç veya kapat" aria-pressed="false">
+    <span class="eq" aria-hidden="true">
+      <span></span><span></span><span></span><span></span>
+    </span>
+    <span class="music-label">Müzik</span>
+  </button>
+
+  <main>
+    <!-- STAGE 1: Wax-Sealed Envelope -->
+    <section id="stage-envelope" class="stage active" aria-label="Mühürlü mektup">
+      <p class="eyebrow">Sana küçük bir mektup var</p>
+
+      <div class="envelope-scene">
+        <div class="envelope-wrapper" id="envelope-wrapper">
+          <div class="envelope" id="envelope">
+            <!-- Back inner pocket -->
+            <div class="env-back">
+              <div class="env-liner"></div>
+            </div>
+
+            <!-- Letter sheet peeking out when opened -->
+            <div class="env-letter-peek" aria-hidden="true">
+              <div class="peek-inner">
+                <span class="peek-salutation">Sevgili Asude,</span>
+                <span class="peek-line w-85"></span>
+                <span class="peek-line w-92"></span>
+                <span class="peek-line w-70"></span>
+                <span class="peek-line w-88"></span>
+              </div>
+            </div>
+
+            <!-- Side & bottom folded flaps -->
+            <div class="env-left"></div>
+            <div class="env-right"></div>
+            <div class="env-bottom">
+              <span class="env-addressee">Asude’ye…</span>
+            </div>
+
+            <!-- Top flap -->
+            <div class="env-top" id="env-top">
+              <div class="env-top-face env-top-front"></div>
+              <div class="env-top-face env-top-back"></div>
+            </div>
+
+            <!-- Realistic Crimson Heart Wax Seal -->
+            <button id="wax-seal" class="wax-seal" type="button" aria-label="Mektubu açmak için kalp mühre dokun">
+              <span class="seal-halo" aria-hidden="true"></span>
+              <svg viewBox="0 0 120 120" class="seal-svg" aria-hidden="true" filter="url(#seal-shadow)">
+                <!-- Organic hand-poured wax silhouette -->
+                <path
+                  d="M60,8 C72,7 82,12 91,18 C100,24 108,33 111,45 C114,57 112,69 107,80 C102,91 93,100 81,106 C69,112 56,113 44,109 C31,105 20,97 14,85 C8,73 7,59 10,46 C13,34 21,23 32,16 C41,10 50,9 60,8 Z"
+                  fill="url(#wax-base)"
+                />
+                <!-- Subtle raised outer rim -->
+                <circle cx="60" cy="60" r="39" fill="none" stroke="rgba(255, 195, 208, 0.22)" stroke-width="2.2" />
+                <circle cx="60" cy="60" r="36.5" fill="url(#wax-inner)" stroke="rgba(45, 3, 10, 0.45)" stroke-width="1.6" />
+                <!-- Glossy wax reflection -->
+                <path
+                  d="M60,8 C72,7 82,12 91,18 C100,24 108,33 111,45 C114,57 112,69 107,80 C102,91 93,100 81,106 C69,112 56,113 44,109 C31,105 20,97 14,85 C8,73 7,59 10,46 C13,34 21,23 32,16 C41,10 50,9 60,8 Z"
+                  fill="url(#wax-sheen)"
+                />
+                <!-- Specular drop highlight -->
+                <ellipse cx="44" cy="37" rx="11" ry="5.5" transform="rotate(-32 44 37)" fill="rgba(255, 232, 236, 0.22)" />
+                <!-- Embossed heart -->
+                <path
+                  d="M60,79 C59.1,79 58.2,78.6 57.5,78 C49.2,70.7 39,62.4 39,52.8 C39,46 44.3,40.8 50.8,40.8 C54.7,40.8 58.1,42.7 60,45.6 C61.9,42.7 65.3,40.8 69.2,40.8 C75.7,40.8 81,46 81,52.8 C81,62.4 70.8,70.7 62.5,78 C61.8,78.6 60.9,79 60,79 Z"
+                  fill="#b8233d"
+                  stroke="#d94e67"
+                  stroke-width="0.9"
+                  stroke-opacity="0.55"
+                  filter="url(#heart-emboss)"
+                />
+              </svg>
+            </button>
+          </div>
+          <div class="envelope-ground-shadow" aria-hidden="true"></div>
+        </div>
+      </div>
+
+      <p class="hint" id="envelope-hint">Mühre dokunarak aç</p>
+    </section>
+
+    <!-- STAGE 2: Heartfelt Letter -->
+    <section id="stage-letter" class="stage" aria-label="Mektup" aria-hidden="true">
+      <div class="letter-scroll">
+        <article class="letter-card" id="letter-card">
+          <div class="letter-frame">
+            <!-- Delicate top floral ornament -->
+            <div class="ornament" aria-hidden="true">
+              <svg viewBox="0 0 120 26" width="96" height="21" fill="none">
+                <path d="M6 13 H44 M76 13 H114" stroke="#b57c87" stroke-width="0.8" stroke-opacity="0.55" />
+                <path d="M60 4 C62.5 9 62.5 17 60 22 C57.5 17 57.5 9 60 4 Z" fill="#a8475b" fill-opacity="0.72" />
+                <path d="M60 13 C55 9 50 9.5 47 13 C50 16.5 55 17 60 13 Z" fill="#c77a8a" fill-opacity="0.55" />
+                <path d="M60 13 C65 9 70 9.5 73 13 C70 16.5 65 17 60 13 Z" fill="#c77a8a" fill-opacity="0.55" />
+                <circle cx="60" cy="13" r="1.7" fill="#7c2839" />
+              </svg>
+            </div>
+
+            <h1 class="letter-salutation reveal">Sevgili Asude,</h1>
+
+            <div class="letter-body">
+              <p class="reveal">
+                Bazen kelimeler, bir insanın kalbinde bıraktığı izi anlatmaya gerçekten yetmiyor.
+                Yine de bu satırları, varlığının hayatıma ne kadar sessiz ve derin bir güzellik
+                kattığını bilmen için yazıyorum.
+              </p>
+
+              <p class="reveal">
+                Seninle geçen en sıradan an bile, dönüp baktığımda gülümseyerek hatırladığım
+                kıymetli bir hatıraya dönüşüyor. Gülüşünde insana huzur veren, sesinde günün
+                bütün yorgunluğunu unutturan bambaşka bir şey var.
+                <em>Tıpkı adın gibi…</em>
+              </p>
+
+              <p class="reveal">
+                İnsan hayatında yanında kendini bu kadar sakin, bu kadar güvende ve bu kadar
+                şanslı hissettiği birine çok nadir rastlar. Benim en güzel tesadüfüm, en güzel
+                iyi kim sensin.
+              </p>
+
+              <p class="reveal">
+                Birkaç gün içinde solup gidecek sıradan bir çiçek yerine, ne zaman açarsan aç
+                senin için yeniden açacak küçük bir buket hazırlamak istedim. Her baktığında
+                seni ne kadar çok sevdiğimi hatırla diye…
+              </p>
+
+              <p class="reveal letter-closing-line">
+                İyi ki varsın, iyi ki hayatımdasın.
+              </p>
+            </div>
+
+            <div class="letter-signoff reveal">
+              <span class="signoff-love">Seni çok seviyorum,</span>
+              <span class="signoff-name">Her zaman senin…</span>
+            </div>
+
+            <div class="letter-action reveal">
+              <button id="go-flower" class="flower-cta" type="button">
+                <span>Sana bir çiçeğim var</span>
+                <svg viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true">
+                  <path d="M4 10 H15.5 M11 5.5 L15.5 10 L11 14.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- STAGE 3: Animated Lily & Rose Bouquet -->
+    <section id="stage-flower" class="stage" aria-label="Asude için çiçek buketi" aria-hidden="true">
+      <div class="flower-stage-inner">
+        <div class="video-shell">
+          <video
+            id="flower-video"
+            src="assets/asude_lily.mp4"
+            playsinline
+            webkit-playsinline
+            muted
+            preload="auto"
+          ></video>
+          <div class="video-vignette" aria-hidden="true"></div>
+        </div>
+
+        <div class="flower-caption" id="flower-caption">
+          <h2>Asude için</h2>
+          <p>Hiç solmasın diye…</p>
+        </div>
+
+        <div class="flower-controls">
+          <button id="back-letter" class="ghost-btn" type="button">
+            <svg viewBox="0 0 20 20" width="14" height="14" fill="none" aria-hidden="true">
+              <path d="M15.5 10 H4.5 M9 5.5 L4.5 10 L9 14.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span>Mektuba dön</span>
+          </button>
+          <button id="replay-flower" class="ghost-btn" type="button" aria-label="Çiçek animasyonunu baştan izle">
+            <svg viewBox="0 0 20 20" width="14" height="14" fill="none" aria-hidden="true">
+              <path d="M4.5 10 A5.5 5.5 0 1 0 6.2 6.0 M4.5 3.5 V6.8 H7.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span>Baştan izle</span>
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
