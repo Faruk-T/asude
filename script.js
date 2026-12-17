@@ -22,7 +22,6 @@
   const replayFlowerBtn = document.getElementById("replay-flower");
 
   const musicToggle = document.getElementById("music-toggle");
-  const bgAudio = document.getElementById("bg-music");
 
   let isOpened = false;
   let revealTimers = [];
@@ -261,11 +260,14 @@
   }
 
   const piano = new RomanticPiano();
-  let audioMode = "unknown"; // "file" | "piano"
+  const YT_VIDEO_ID = "tnZr8Gf_zjA";
+  let audioMode = "youtube"; // "youtube" | "piano"
   let isMusicPlaying = false;
-  let fadeInterval = null;
-
-  bgAudio.volume = 0;
+  let ytPlayer = null;
+  let ytReady = false;
+  let ytFailed = false;
+  let wantPlay = false;
+  let ytFallbackTimer = null;
 
   function setMusicUI(playing) {
     isMusicPlaying = playing;
@@ -273,47 +275,137 @@
     musicToggle.setAttribute("aria-pressed", String(playing));
   }
 
-  function fadeAudioTo(target, durationMs) {
-    if (fadeInterval) clearInterval(fadeInterval);
-    const start = bgAudio.volume;
-    const steps = 30;
-    let i = 0;
-    fadeInterval = setInterval(() => {
-      i++;
-      const t = i / steps;
-      bgAudio.volume = Math.max(0, Math.min(1, start + (target - start) * t));
-      if (i >= steps) {
-        clearInterval(fadeInterval);
-        fadeInterval = null;
-        if (target === 0) bgAudio.pause();
-      }
-    }, durationMs / steps);
+  function clearYtFallback() {
+    if (ytFallbackTimer) {
+      clearTimeout(ytFallbackTimer);
+      ytFallbackTimer = null;
+    }
   }
 
-  async function startMusic() {
+  function fallbackToPiano() {
+    clearYtFallback();
+    ytFailed = true;
+    audioMode = "piano";
+    if (wantPlay) {
+      piano.start();
+      setMusicUI(true);
+    }
+  }
+
+  window.onYouTubeIframeAPIReady = function () {
+    if (!window.YT || !window.YT.Player) {
+      fallbackToPiano();
+      return;
+    }
+    ytPlayer = new window.YT.Player("yt-player", {
+      width: "2",
+      height: "2",
+      videoId: YT_VIDEO_ID,
+      playerVars: {
+        autoplay: 0,
+        controls: 0,
+        disablekb: 1,
+        fs: 0,
+        loop: 1,
+        playlist: YT_VIDEO_ID,
+        playsinline: 1,
+        rel: 0,
+        modestbranding: 1
+      },
+      events: {
+        onReady: () => {
+          ytReady = true;
+          if (wantPlay && !ytFailed) {
+            try {
+              ytPlayer.unMute();
+              ytPlayer.setVolume(75);
+              ytPlayer.playVideo();
+            } catch {
+              fallbackToPiano();
+            }
+          }
+        },
+        onStateChange: (event) => {
+          const state = event.data;
+          if (state === window.YT.PlayerState.PLAYING) {
+            clearYtFallback();
+            audioMode = "youtube";
+            setMusicUI(true);
+          } else if (state === window.YT.PlayerState.BUFFERING) {
+            clearYtFallback();
+          } else if (state === window.YT.PlayerState.ENDED) {
+            if (wantPlay) {
+              ytPlayer.playVideo();
+            }
+          } else if (state === window.YT.PlayerState.PAUSED) {
+            if (!wantPlay) {
+              setMusicUI(false);
+            }
+          }
+        },
+        onError: () => {
+          fallbackToPiano();
+        }
+      }
+    });
+  };
+
+  // Load YouTube IFrame Player API asynchronously
+  (function loadYouTubeAPI() {
+    const tag = document.createElement("script");
+    tag.src = "https://www.youtube.com/iframe_api";
+    tag.async = true;
+    tag.onerror = () => fallbackToPiano();
+    document.head.appendChild(tag);
+  })();
+
+  function startMusic() {
     musicToggle.classList.remove("hidden");
-    if (audioMode === "piano") {
+    wantPlay = true;
+
+    if (ytFailed || audioMode === "piano") {
+      audioMode = "piano";
       piano.start();
       setMusicUI(true);
       return;
     }
 
-    try {
-      bgAudio.volume = 0;
-      await bgAudio.play();
-      audioMode = "file";
-      fadeAudioTo(0.75, 2200);
-      setMusicUI(true);
-    } catch {
-      audioMode = "piano";
-      piano.start();
-      setMusicUI(true);
+    setMusicUI(true);
+    clearYtFallback();
+    ytFallbackTimer = setTimeout(() => {
+      if (wantPlay && audioMode === "youtube") {
+        let state = -1;
+        try {
+          state = ytPlayer && ytPlayer.getPlayerState ? ytPlayer.getPlayerState() : -1;
+        } catch {
+          state = -1;
+        }
+        if (state !== 1 && state !== 3) {
+          fallbackToPiano();
+        }
+      }
+    }, 3500);
+
+    if (ytReady && ytPlayer) {
+      try {
+        ytPlayer.unMute();
+        ytPlayer.setVolume(75);
+        ytPlayer.playVideo();
+      } catch {
+        fallbackToPiano();
+      }
     }
   }
 
   function pauseMusic() {
-    if (audioMode === "file") {
-      fadeAudioTo(0, 500);
+    wantPlay = false;
+    clearYtFallback();
+    if (audioMode === "youtube" && ytReady && ytPlayer) {
+      try {
+        ytPlayer.pauseVideo();
+      } catch {
+        // ignore
+      }
     } else if (audioMode === "piano") {
       piano.pause();
     }

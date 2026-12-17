@@ -60,8 +60,10 @@
   <div class="ambient-bg" aria-hidden="true"></div>
   <canvas id="bg-particles" aria-hidden="true"></canvas>
 
-  <!-- Optional custom song: drop any music.mp3 in this folder to replace the built-in romantic piano -->
-  <audio id="bg-music" src="music.mp3" loop preload="auto"></audio>
+  <!-- Hidden YouTube player for background song (falls back to built-in piano if blocked) -->
+  <div class="yt-hidden" aria-hidden="true">
+    <div id="yt-player"></div>
+  </div>
 
   <!-- Floating Music Control -->
   <button id="music-toggle" class="music-btn hidden" type="button" aria-label="Müziği aç veya kapat" aria-pressed="false">

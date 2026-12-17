@@ -42,6 +42,18 @@ html, body {
   pointer-events: none;
 }
 
+.yt-hidden {
+  position: fixed;
+  bottom: 0;
+  right: 0;
+  width: 2px;
+  height: 2px;
+  opacity: 0.001;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: -1;
+}
+
 /* Soft velvet radial backdrop */
 .ambient-bg {
   position: fixed;
