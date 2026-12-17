@@ -563,8 +563,8 @@ body.flower-mode .ambient-bg {
   font-family: "Cormorant Garamond", serif;
   font-style: italic;
   font-weight: 600;
-  font-size: clamp(1.5rem, 4.2vw, 1.9rem);
-  color: var(--ink);
+  font-size: clamp(1.75rem, 5vw, 2.25rem);
+  color: var(--accent);
 }
 
 .letter-action {
