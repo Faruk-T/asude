@@ -491,12 +491,17 @@
     revealAllImmediately();
   });
 
+  let flowerShouldPlay = false;
+  let hasPassedIntro = false;
+
   function showFlower(fromStart = true) {
     setActiveStage(stageFlower);
+    flowerShouldPlay = true;
     flowerCaption.classList.remove("visible");
     if (captionTimer) clearTimeout(captionTimer);
 
     if (fromStart) {
+      hasPassedIntro = false;
       flowerVideo.currentTime = 0;
     }
     const playPromise = flowerVideo.play();
@@ -509,8 +514,23 @@
     }, fromStart ? 4100 : 600);
   }
 
-  // Seamless loop: skip the 4s intro on subsequent loops
+  // Seamless loop: wrap back to 4s (right after the intro) without ever stopping
+  flowerVideo.addEventListener("timeupdate", () => {
+    if (!flowerShouldPlay || !Number.isFinite(flowerVideo.duration)) return;
+    const t = flowerVideo.currentTime;
+    if (t >= INTRO_SECONDS + 0.5) {
+      hasPassedIntro = true;
+    }
+    if (flowerVideo.duration > INTRO_SECONDS + 1) {
+      if (t >= flowerVideo.duration - 0.28 || (hasPassedIntro && t < INTRO_SECONDS - 0.2)) {
+        flowerVideo.currentTime = INTRO_SECONDS;
+      }
+    }
+  });
+
+  // Backup if ended ever fires directly
   flowerVideo.addEventListener("ended", () => {
+    if (!flowerShouldPlay) return;
     if (Number.isFinite(flowerVideo.duration) && flowerVideo.duration > INTRO_SECONDS + 1) {
       flowerVideo.currentTime = INTRO_SECONDS;
     } else {
@@ -519,9 +539,17 @@
     flowerVideo.play().catch(() => {});
   });
 
+  // Resume automatically if the browser pauses unexpectedly during seek/buffering
+  flowerVideo.addEventListener("pause", () => {
+    if (flowerShouldPlay && stageFlower.classList.contains("active")) {
+      flowerVideo.play().catch(() => {});
+    }
+  });
+
   goFlowerBtn.addEventListener("click", () => showFlower(true));
 
   backLetterBtn.addEventListener("click", () => {
+    flowerShouldPlay = false;
     flowerVideo.pause();
     setActiveStage(stageLetter);
     revealAllImmediately();
