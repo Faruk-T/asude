@@ -690,9 +690,21 @@ body.flower-mode .ambient-bg {
   background-repeat: no-repeat;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
-  filter: brightness(0.38) contrast(1.1) saturate(0.95);
+  filter: brightness(0.35) contrast(1.08) saturate(0.96);
   transform: scale(1.04);
   pointer-events: none;
+}
+
+.flower-backdrop-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 52% 54% at 50% 48%,
+    rgba(6, 3, 7, 0.48) 0%,
+    rgba(6, 3, 7, 0.22) 55%,
+    rgba(6, 3, 7, 0) 100%
+  );
 }
 
 #flower-video {
@@ -702,8 +714,66 @@ body.flower-mode .ambient-bg {
   object-fit: contain;
   background: transparent;
   mix-blend-mode: screen;
-  filter: contrast(1.08) brightness(1.04);
+  filter: contrast(1.1) brightness(1.08) saturate(1.1);
   display: block;
+  opacity: 1;
+  transition: opacity 0.45s ease;
+}
+
+#flower-video.hidden-video {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.flower-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: 0;
+  pointer-events: none;
+  touch-action: none;
+  cursor: grab;
+  filter: drop-shadow(0 18px 42px rgba(0, 0, 0, 0.72)) saturate(1.1) brightness(1.05);
+  transition: opacity 0.45s ease;
+}
+
+.flower-canvas.interactive {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.flower-canvas.dragging {
+  cursor: grabbing;
+}
+
+.inspect-hint {
+  position: fixed;
+  top: max(20px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translate(-50%, -8px);
+  z-index: 6;
+  padding: 7px 15px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 240, 244, 0.16);
+  background: rgba(14, 9, 13, 0.62);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: rgba(255, 240, 244, 0.88);
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 11.5px;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.65s ease, transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.inspect-hint.visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
 }
 
 .video-vignette {
@@ -723,7 +793,7 @@ body.flower-mode .ambient-bg {
   text-align: center;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 1.4s ease, transform 1.4s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.8s ease, transform 1.2s cubic-bezier(0.22, 1, 0.36, 1);
   width: min(90vw, 420px);
   z-index: 4;
 }
@@ -731,6 +801,10 @@ body.flower-mode .ambient-bg {
 .flower-caption.visible {
   opacity: 1;
   transform: translate(-50%, 0);
+}
+
+.flower-caption.dimmed {
+  opacity: 0.16;
 }
 
 .flower-caption h2 {
@@ -760,27 +834,63 @@ body.flower-mode .ambient-bg {
   transform: translateX(-50%);
   display: flex;
   align-items: center;
-  gap: 10px;
+  justify-content: center;
+  flex-wrap: nowrap;
+  gap: 8px;
+  max-width: calc(100vw - 20px);
   z-index: 5;
+}
+
+.zoom-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 0;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+  transition: max-width 0.5s ease, opacity 0.45s ease;
+}
+
+#stage-flower.inspect-active .zoom-group {
+  max-width: 170px;
+  opacity: 1;
+  pointer-events: auto;
 }
 
 .ghost-btn {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 9px 15px;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 14px;
   border-radius: 999px;
   border: 1px solid rgba(255, 240, 244, 0.16);
-  background: rgba(12, 10, 12, 0.52);
+  background: rgba(12, 10, 12, 0.56);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  color: rgba(255, 240, 244, 0.8);
+  color: rgba(255, 240, 244, 0.84);
   font-family: "Plus Jakarta Sans", sans-serif;
   font-size: 12px;
   font-weight: 400;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
   cursor: pointer;
   transition: border-color 0.25s ease, color 0.25s ease, background 0.25s ease;
+}
+
+.ghost-btn.icon-btn {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  font-size: 16px;
+  line-height: 1;
+}
+
+.ghost-btn.reset-btn {
+  min-width: 44px;
+  padding: 9px 10px;
+  font-variant-numeric: tabular-nums;
 }
 
 .ghost-btn:hover {
@@ -802,6 +912,19 @@ body.flower-mode .ambient-bg {
   }
   .music-btn {
     padding: 10px 12px;
+  }
+  .ghost-btn {
+    padding: 8px 11px;
+    font-size: 11px;
+  }
+  .ghost-btn.icon-btn {
+    width: 32px;
+    height: 32px;
+  }
+  .inspect-hint {
+    top: max(62px, calc(env(safe-area-inset-top) + 46px));
+    font-size: 11px;
+    padding: 6px 12px;
   }
 }
 
