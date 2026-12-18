@@ -1,15 +1,7 @@
 (() => {
   "use strict";
 
-  const INTRO_SECONDS = 4.0;
-  const LOOP_SECONDS = 8.0;
-  const TT_SHEETS = 6;
-  const TT_COLS = 4;
-  const TT_ROWS = 3;
-  const TT_PER_SHEET = TT_COLS * TT_ROWS;
-  const TT_TOTAL = TT_SHEETS * TT_PER_SHEET; // 72 frames (5° each)
-  const TT_FRAME_W = 540;
-  const TT_FRAME_H = 960;
+  const INTRO_SECONDS = 4.0; // Matches INTRO_SECONDS in lily_bouquet.py
 
   const stageEnvelope = document.getElementById("stage-envelope");
   const stageLetter = document.getElementById("stage-letter");
@@ -24,16 +16,10 @@
   const revealItems = Array.from(document.querySelectorAll(".reveal"));
   const goFlowerBtn = document.getElementById("go-flower");
 
-  const flowerStageSurface = document.getElementById("flower-stage-surface");
   const flowerVideo = document.getElementById("flower-video");
-  const flowerCanvas = document.getElementById("flower-canvas");
   const flowerCaption = document.getElementById("flower-caption");
-  const inspectHint = document.getElementById("inspect-hint");
   const backLetterBtn = document.getElementById("back-letter");
   const replayFlowerBtn = document.getElementById("replay-flower");
-  const zoomInBtn = document.getElementById("zoom-in");
-  const zoomOutBtn = document.getElementById("zoom-out");
-  const zoomResetBtn = document.getElementById("zoom-reset");
 
   const musicToggle = document.getElementById("music-toggle");
 
@@ -275,7 +261,7 @@
 
   const piano = new RomanticPiano();
   const YT_VIDEO_ID = "tnZr8Gf_zjA";
-  const YT_START_SECONDS = 29;
+  const YT_START_SECONDS = 24;
   let audioMode = "youtube"; // "youtube" | "piano"
   let isMusicPlaying = false;
   let ytPlayer = null;
@@ -445,283 +431,7 @@
   });
 
   /* =========================================================
-     3. INTERACTIVE 360° FLOWER INSPECTOR (SPIN + ZOOM + PAN)
-     ========================================================= */
-  class FlowerInspector {
-    constructor(canvasEl) {
-      this.canvas = canvasEl;
-      this.ctx = canvasEl.getContext("2d");
-      this.sheets = new Array(TT_SHEETS).fill(null);
-      this.loadedCount = 0;
-      this.preloading = false;
-
-      this.active = false;
-      this.rafId = null;
-      this.framePos = 0;
-      this.velFrame = 0;
-      this.zoom = 1;
-      this.targetZoom = 1;
-      this.panX = 0;
-      this.panY = 0;
-      this.targetPanX = 0;
-      this.targetPanY = 0;
-
-      this.pointers = new Map();
-      this.lastPinchDist = 0;
-      this.lastPinchMid = null;
-      this.lastTapTime = 0;
-      this.hintDismissed = false;
-
-      this.resize();
-      window.addEventListener("resize", () => this.resize());
-      this.bindEvents();
-    }
-
-    preload() {
-      if (this.preloading) return;
-      this.preloading = true;
-      for (let i = 0; i < TT_SHEETS; i++) {
-        const img = new Image();
-        img.decoding = "async";
-        img.onload = () => {
-          this.sheets[i] = img;
-          this.loadedCount++;
-          if (this.active) this.draw();
-        };
-        img.src = `assets/turntable_${i}.webp`;
-      }
-    }
-
-    resize() {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      this.w = this.canvas.clientWidth || window.innerWidth;
-      this.h = this.canvas.clientHeight || window.innerHeight;
-      this.canvas.width = Math.max(1, Math.floor(this.w * dpr));
-      this.canvas.height = Math.max(1, Math.floor(this.h * dpr));
-      this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      if (this.active) this.draw();
-    }
-
-    dismissHint() {
-      if (this.hintDismissed) return;
-      this.hintDismissed = true;
-      inspectHint.classList.remove("visible");
-    }
-
-    setZoom(nextZoom) {
-      this.targetZoom = Math.max(1, Math.min(2.8, nextZoom));
-      this.clampPan();
-      this.updateZoomUI();
-      this.dismissHint();
-    }
-
-    resetView() {
-      this.targetZoom = 1;
-      this.targetPanX = 0;
-      this.targetPanY = 0;
-      this.velFrame = 0;
-      this.updateZoomUI();
-    }
-
-    updateZoomUI() {
-      const label = this.targetZoom <= 1.03 ? "1×" : `${this.targetZoom.toFixed(1)}×`;
-      zoomResetBtn.textContent = label;
-      flowerCaption.classList.toggle("dimmed", this.targetZoom > 1.18);
-    }
-
-    clampPan() {
-      const maxX = Math.max(0, (this.w * 0.34) * (this.targetZoom - 1));
-      const maxY = Math.max(0, (this.h * 0.42) * (this.targetZoom - 1));
-      this.targetPanX = Math.max(-maxX, Math.min(maxX, this.targetPanX));
-      this.targetPanY = Math.max(-maxY, Math.min(maxY, this.targetPanY));
-    }
-
-    activate(startFrame = 0) {
-      this.preload();
-      this.active = true;
-      this.framePos = ((startFrame % TT_TOTAL) + TT_TOTAL) % TT_TOTAL;
-      this.velFrame = 0;
-      this.zoom = 1;
-      this.targetZoom = 1;
-      this.panX = 0;
-      this.panY = 0;
-      this.targetPanX = 0;
-      this.targetPanY = 0;
-      this.hintDismissed = false;
-
-      this.resize();
-      stageFlower.classList.add("inspect-active");
-      flowerCanvas.classList.add("interactive");
-      flowerVideo.classList.add("hidden-video");
-      flowerVideo.pause();
-      flowerCaption.classList.add("visible");
-      this.updateZoomUI();
-
-      setTimeout(() => {
-        if (this.active && !this.hintDismissed) {
-          inspectHint.classList.add("visible");
-        }
-      }, 280);
-
-      if (!this.rafId) {
-        const tick = () => {
-          if (!this.active) {
-            this.rafId = null;
-            return;
-          }
-          if (this.pointers.size === 0 && Math.abs(this.velFrame) > 0.002) {
-            this.framePos = (this.framePos + this.velFrame + TT_TOTAL) % TT_TOTAL;
-            this.velFrame *= 0.92;
-          }
-          this.zoom += (this.targetZoom - this.zoom) * 0.16;
-          this.panX += (this.targetPanX - this.panX) * 0.18;
-          this.panY += (this.targetPanY - this.panY) * 0.18;
-          this.draw();
-          this.rafId = requestAnimationFrame(tick);
-        };
-        this.rafId = requestAnimationFrame(tick);
-      }
-    }
-
-    deactivate() {
-      this.active = false;
-      this.pointers.clear();
-      if (this.rafId) {
-        cancelAnimationFrame(this.rafId);
-        this.rafId = null;
-      }
-      stageFlower.classList.remove("inspect-active");
-      flowerCanvas.classList.remove("interactive", "dragging");
-      flowerVideo.classList.remove("hidden-video");
-      inspectHint.classList.remove("visible");
-      flowerCaption.classList.remove("dimmed");
-    }
-
-    draw() {
-      const ctx = this.ctx;
-      ctx.clearRect(0, 0, this.w, this.h);
-
-      const idx = Math.floor(((this.framePos % TT_TOTAL) + TT_TOTAL) % TT_TOTAL);
-      const sheetIdx = Math.floor(idx / TT_PER_SHEET);
-      let sheet = this.sheets[sheetIdx];
-      let localIdx = idx % TT_PER_SHEET;
-
-      // Fallback to first loaded sheet while others finish downloading
-      if (!sheet) {
-        const fallbackIdx = this.sheets.findIndex(Boolean);
-        if (fallbackIdx === -1) return;
-        sheet = this.sheets[fallbackIdx];
-        localIdx = 0;
-      }
-
-      const sx = (localIdx % TT_COLS) * TT_FRAME_W;
-      const sy = Math.floor(localIdx / TT_COLS) * TT_FRAME_H;
-
-      const scale = Math.min(this.w / TT_FRAME_W, this.h / TT_FRAME_H) * this.zoom;
-      const drawW = TT_FRAME_W * scale;
-      const drawH = TT_FRAME_H * scale;
-      const dx = (this.w - drawW) * 0.5 + this.panX;
-      const dy = (this.h - drawH) * 0.5 + this.panY;
-
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = "high";
-      ctx.drawImage(sheet, sx, sy, TT_FRAME_W, TT_FRAME_H, dx, dy, drawW, drawH);
-    }
-
-    bindEvents() {
-      const el = this.canvas;
-
-      el.addEventListener("pointerdown", (e) => {
-        if (!this.active) return;
-        el.setPointerCapture(e.pointerId);
-        this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-        this.velFrame = 0;
-        this.dismissHint();
-
-        if (this.pointers.size === 1) {
-          el.classList.add("dragging");
-          const now = Date.now();
-          if (now - this.lastTapTime < 280) {
-            this.setZoom(this.targetZoom > 1.35 ? 1 : 2.0);
-            if (this.targetZoom === 1) {
-              this.targetPanX = 0;
-              this.targetPanY = 0;
-            }
-          }
-          this.lastTapTime = now;
-        } else if (this.pointers.size === 2) {
-          const pts = Array.from(this.pointers.values());
-          this.lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
-          this.lastPinchMid = { x: (pts[0].x + pts[1].x) * 0.5, y: (pts[0].y + pts[1].y) * 0.5 };
-        }
-      });
-
-      el.addEventListener("pointermove", (e) => {
-        if (!this.active || !this.pointers.has(e.pointerId)) return;
-        const prev = this.pointers.get(e.pointerId);
-        const curr = { x: e.clientX, y: e.clientY };
-        this.pointers.set(e.pointerId, curr);
-
-        if (this.pointers.size === 1) {
-          const dx = curr.x - prev.x;
-          const dy = curr.y - prev.y;
-          const spinSpeed = 0.2 / Math.sqrt(this.zoom);
-          const step = -dx * spinSpeed;
-          this.framePos = (this.framePos + step + TT_TOTAL) % TT_TOTAL;
-          this.velFrame = step * 0.72;
-
-          if (this.targetZoom > 1.03) {
-            this.targetPanY += dy;
-            this.clampPan();
-          }
-        } else if (this.pointers.size === 2) {
-          const pts = Array.from(this.pointers.values());
-          const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
-          const mid = { x: (pts[0].x + pts[1].x) * 0.5, y: (pts[0].y + pts[1].y) * 0.5 };
-          if (this.lastPinchDist > 8) {
-            this.setZoom(this.targetZoom * (dist / this.lastPinchDist));
-          }
-          if (this.lastPinchMid) {
-            this.targetPanX += mid.x - this.lastPinchMid.x;
-            this.targetPanY += mid.y - this.lastPinchMid.y;
-            this.clampPan();
-          }
-          this.lastPinchDist = dist;
-          this.lastPinchMid = mid;
-        }
-      });
-
-      const release = (e) => {
-        this.pointers.delete(e.pointerId);
-        if (this.pointers.size < 2) {
-          this.lastPinchDist = 0;
-          this.lastPinchMid = null;
-        }
-        if (this.pointers.size === 0) {
-          el.classList.remove("dragging");
-        }
-      };
-
-      el.addEventListener("pointerup", release);
-      el.addEventListener("pointercancel", release);
-
-      el.addEventListener(
-        "wheel",
-        (e) => {
-          if (!this.active) return;
-          e.preventDefault();
-          const factor = e.deltaY < 0 ? 1.14 : 1 / 1.14;
-          this.setZoom(this.targetZoom * factor);
-        },
-        { passive: false }
-      );
-    }
-  }
-
-  const inspector = new FlowerInspector(flowerCanvas);
-
-  /* =========================================================
-     4. STAGE TRANSITIONS
+     3. STAGE TRANSITIONS
      ========================================================= */
   function setActiveStage(target) {
     [stageEnvelope, stageLetter, stageFlower].forEach((stage) => {
@@ -755,7 +465,6 @@
     isOpened = true;
 
     startMusic();
-    inspector.preload();
     waxSeal.classList.add("broken");
     envelopeHint.classList.add("fade");
     envelopeWrapper.classList.add("opening");
@@ -784,9 +493,7 @@
 
   function showFlower(fromStart = true) {
     setActiveStage(stageFlower);
-    inspector.preload();
-    inspector.deactivate();
-    flowerCaption.classList.remove("visible", "dimmed");
+    flowerCaption.classList.remove("visible");
     if (captionTimer) clearTimeout(captionTimer);
 
     if (fromStart) {
@@ -802,42 +509,20 @@
     }, fromStart ? 4100 : 600);
   }
 
-  // Once intro + 1 full showcase spin finishes, hand over to interactive 360° inspect mode
+  // Seamless loop: skip the 4s intro on subsequent loops
   flowerVideo.addEventListener("ended", () => {
-    inspector.activate(0);
-  });
-
-  // Also allow taking over rotation/zoom early as soon as the 4s intro formation finishes
-  flowerStageSurface.addEventListener("pointerdown", () => {
-    if (!inspector.active && stageFlower.classList.contains("active") && flowerVideo.currentTime >= INTRO_SECONDS) {
-      const frac = ((flowerVideo.currentTime - INTRO_SECONDS) / LOOP_SECONDS) % 1;
-      inspector.activate(frac * TT_TOTAL);
+    if (Number.isFinite(flowerVideo.duration) && flowerVideo.duration > INTRO_SECONDS + 1) {
+      flowerVideo.currentTime = INTRO_SECONDS;
+    } else {
+      flowerVideo.currentTime = 0;
     }
+    flowerVideo.play().catch(() => {});
   });
-
-  flowerStageSurface.addEventListener(
-    "wheel",
-    (e) => {
-      if (!inspector.active && stageFlower.classList.contains("active") && flowerVideo.currentTime >= INTRO_SECONDS) {
-        e.preventDefault();
-        const frac = ((flowerVideo.currentTime - INTRO_SECONDS) / LOOP_SECONDS) % 1;
-        inspector.activate(frac * TT_TOTAL);
-        const factor = e.deltaY < 0 ? 1.16 : 1 / 1.16;
-        inspector.setZoom(inspector.targetZoom * factor);
-      }
-    },
-    { passive: false }
-  );
-
-  zoomInBtn.addEventListener("click", () => inspector.setZoom(inspector.targetZoom + 0.45));
-  zoomOutBtn.addEventListener("click", () => inspector.setZoom(inspector.targetZoom - 0.45));
-  zoomResetBtn.addEventListener("click", () => inspector.resetView());
 
   goFlowerBtn.addEventListener("click", () => showFlower(true));
 
   backLetterBtn.addEventListener("click", () => {
     flowerVideo.pause();
-    inspector.deactivate();
     setActiveStage(stageLetter);
     revealAllImmediately();
   });
