@@ -43,13 +43,13 @@ BUTTERFLY_SPAN = 1.35
 BUTTERFLY_FLAPS = 30
 
 CLOSEUP_LILY = 1
-CLOSEUP_ZOOM = 2.3
+CLOSEUP_ZOOM = 1.18
 CLOSEUP_TIMES = (0.16, 0.42, 0.62, 0.88)
 CLOSEUP_SLOWDOWN = 0.62
 
 CAMERA_TILT = 30.0
 CAMERA_DISTANCE = 17.0
-VIEW_WIDTH = 6.7
+VIEW_WIDTH = 7.3
 CENTER_HEIGHT = 1.05
 
 CHAR_SIZE = 10
@@ -764,7 +764,7 @@ class Scene:
         turn = (view @ np.array([[cy, 0, sy], [0, 1, 0], [-sy, 0, cy]])).T.astype(np.float32)
         close = self.closeness(phase, t)
         zoom = CLOSEUP_ZOOM ** close
-        shift = (1.0 - 1.0 / zoom) / (1.0 - 1.0 / CLOSEUP_ZOOM)
+        shift = (1.0 - 1.0 / zoom) / (1.0 - 1.0 / CLOSEUP_ZOOM) if CLOSEUP_ZOOM != 1.0 else 0.0
         hero = self.hero @ turn
         pan = np.array([0.0, -CENTER_HEIGHT]) * (1.0 - shift) + hero[:2] * shift
         bloom = self.bloom(phase, t)
