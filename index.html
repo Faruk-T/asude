@@ -56,7 +56,8 @@
     </defs>
   </svg>
 
-  <!-- Ambient background glow & drifting particles -->
+  <!-- Pixelated sunset photo background + ambient glow & drifting particles -->
+  <div class="photo-bg" aria-hidden="true"></div>
   <div class="ambient-bg" aria-hidden="true"></div>
   <canvas id="bg-particles" aria-hidden="true"></canvas>
 
@@ -218,6 +219,7 @@
     <section id="stage-flower" class="stage" aria-label="Asude için çiçek buketi" aria-hidden="true">
       <div class="flower-stage-inner">
         <div class="video-shell">
+          <div class="flower-photo-bg" aria-hidden="true"></div>
           <video
             id="flower-video"
             src="assets/asude_lily.mp4"

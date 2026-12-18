@@ -261,11 +261,13 @@
 
   const piano = new RomanticPiano();
   const YT_VIDEO_ID = "tnZr8Gf_zjA";
+  const YT_START_SECONDS = 34;
   let audioMode = "youtube"; // "youtube" | "piano"
   let isMusicPlaying = false;
   let ytPlayer = null;
   let ytReady = false;
   let ytFailed = false;
+  let ytStartedOnce = false;
   let wantPlay = false;
   let ytFallbackTimer = null;
 
@@ -306,8 +308,7 @@
         controls: 0,
         disablekb: 1,
         fs: 0,
-        loop: 1,
-        playlist: YT_VIDEO_ID,
+        start: YT_START_SECONDS,
         playsinline: 1,
         rel: 0,
         modestbranding: 1
@@ -319,6 +320,10 @@
             try {
               ytPlayer.unMute();
               ytPlayer.setVolume(75);
+              if (!ytStartedOnce) {
+                ytPlayer.seekTo(YT_START_SECONDS, true);
+                ytStartedOnce = true;
+              }
               ytPlayer.playVideo();
             } catch {
               fallbackToPiano();
@@ -335,6 +340,7 @@
             clearYtFallback();
           } else if (state === window.YT.PlayerState.ENDED) {
             if (wantPlay) {
+              ytPlayer.seekTo(YT_START_SECONDS, true);
               ytPlayer.playVideo();
             }
           } else if (state === window.YT.PlayerState.PAUSED) {
@@ -390,6 +396,10 @@
       try {
         ytPlayer.unMute();
         ytPlayer.setVolume(75);
+        if (!ytStartedOnce) {
+          ytPlayer.seekTo(YT_START_SECONDS, true);
+          ytStartedOnce = true;
+        }
         ytPlayer.playVideo();
       } catch {
         fallbackToPiano();

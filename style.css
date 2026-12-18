@@ -54,20 +54,40 @@ html, body {
   z-index: -1;
 }
 
-/* Soft velvet radial backdrop */
+/* Pixelated sunset photo background */
+.photo-bg {
+  position: fixed;
+  inset: -12px;
+  z-index: 0;
+  background-image: url("assets/bg_sunset_pixel.png");
+  background-size: cover;
+  background-position: 52% 58%;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  filter: brightness(0.44) contrast(1.08) saturate(1.05);
+  transform: scale(1.02);
+  transition: filter 1.4s ease, transform 1.8s ease;
+}
+
+body.flower-mode .photo-bg {
+  filter: brightness(0.32) contrast(1.12) saturate(0.95);
+  transform: scale(1.05);
+}
+
+/* Soft velvet radial vignette over photo */
 .ambient-bg {
   position: fixed;
   inset: 0;
   z-index: 0;
   background:
-    radial-gradient(ellipse 68% 58% at 50% 42%, rgba(118, 30, 58, 0.24) 0%, rgba(35, 12, 21, 0.18) 42%, rgba(5, 5, 5, 0) 76%),
-    radial-gradient(circle at 20% 85%, rgba(201, 168, 124, 0.06) 0%, transparent 45%),
-    var(--bg);
+    radial-gradient(ellipse 68% 58% at 50% 44%, rgba(118, 30, 58, 0.22) 0%, rgba(18, 8, 14, 0.45) 52%, rgba(5, 5, 5, 0.84) 100%),
+    linear-gradient(180deg, rgba(5, 5, 5, 0.48) 0%, rgba(5, 5, 5, 0.12) 45%, rgba(5, 5, 5, 0.68) 100%);
   transition: opacity 1.4s ease;
 }
 
 body.flower-mode .ambient-bg {
-  opacity: 0.22;
+  opacity: 0.92;
 }
 
 #bg-particles {
@@ -638,7 +658,7 @@ body.flower-mode .ambient-bg {
    STAGE 3: ANIMATED FLOWER
    =========================== */
 #stage-flower {
-  background: #050505;
+  background: transparent;
 }
 
 .flower-stage-inner {
@@ -658,13 +678,31 @@ body.flower-mode .ambient-bg {
   align-items: center;
   justify-content: center;
   overflow: hidden;
+  background: #050505;
+}
+
+.flower-photo-bg {
+  position: absolute;
+  inset: -12px;
+  background-image: url("assets/bg_sunset_pixel.png");
+  background-size: cover;
+  background-position: 52% 58%;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  filter: brightness(0.38) contrast(1.1) saturate(0.95);
+  transform: scale(1.04);
+  pointer-events: none;
 }
 
 #flower-video {
+  position: relative;
   width: 100%;
   height: 100%;
   object-fit: contain;
-  background: #050505;
+  background: transparent;
+  mix-blend-mode: screen;
+  filter: contrast(1.08) brightness(1.04);
   display: block;
 }
 
