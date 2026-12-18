@@ -275,7 +275,7 @@
 
   const piano = new RomanticPiano();
   const YT_VIDEO_ID = "tnZr8Gf_zjA";
-  const YT_START_SECONDS = 35;
+  const YT_START_SECONDS = 29;
   let audioMode = "youtube"; // "youtube" | "piano"
   let isMusicPlaying = false;
   let ytPlayer = null;
